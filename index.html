@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <title>Hayvonlarni topish o'yini</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-image: url('images/ormon.png');
+      background-size: cover;
+      height: 100vh;
+      overflow: hidden;
+      font-family: sans-serif;
+    }
+
+    .hayvon {
+      position: absolute;
+      width: 90px;
+      cursor: pointer;
+      transition: transform 0.4s ease;
+    }
+
+    .hayvon:hover {
+      transform: scale(1.2);
+      z-index: 10;
+    }
+
+    .highlight {
+      animation: shakeZoom 0.9s ease;
+    }
+
+    @keyframes shakeZoom {
+      0%   { transform: scale(1) rotate(0deg); }
+      25%  { transform: scale(1.2) rotate(10deg); }
+      50%  { transform: scale(1.3) rotate(-10deg); }
+      75%  { transform: scale(1.2) rotate(5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    #timer, #hayvonNomi {
+      position: absolute;
+      top: 10px;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 18px;
+      z-index: 100;
+    }
+
+    #timer { left: 20px; }
+    #hayvonNomi { right: 20px; }
+
+    #startBtn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #4CAF50;
+      color: white;
+      font-size: 28px;
+      padding: 20px 40px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      z-index: 300;
+      box-shadow: 0 0 15px #00000066;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.08); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    #message {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.95);
+      padding: 30px;
+      border-radius: 15px;
+      font-size: 24px;
+      display: none;
+      z-index: 200;
+      text-align: center;
+      animation: fadeIn 0.8s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translate(-50%, -60%); }
+      to { opacity: 1; transform: translate(-50%, -50%); }
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 18px;
+      cursor: pointer;
+      border-radius: 100px;
+      border: 1px solid black;
+      transition: background 0.3s, transform 0.2s;
+    }
+
+    button:hover {
+      background: #eee;
+      transform: scale(1.05);
+    }
+
+    #xato {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 0, 0, 0.9);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 10px;
+      display: none;
+      font-size: 18px;
+      z-index: 150;
+      animation: fadeIn 0.5s ease;
+    }
+
+    #playAudioBtn {
+      position: absolute;
+      top: 60px;
+      right: 20px;
+      background: #ffcc00;
+      color: black;
+      font-size: 16px;
+      padding: 10px 15px;
+      border-radius: 10px;
+      z-index: 100;
+      border: none;
+      cursor: pointer;
+      display: none;
+    }
+
+    .on {
+      text-align: center;
+    }
+
+    .h1 {
+      transform: translateY(200px);
+      color: white;
+      font-size: 45px;
+      font-weight: bold;
+      text-shadow: 0px 0px 10px black;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="oyna"></div>
+
+  <div id="timer" style="display: none;">Vaqt: 60 s</div>
+  <div id="hayvonNomi" style="display: none;">Qidirilmoqda:</div>
+  <div id="xato">❌ Bu boshqa hayvon!</div>
+  <div id="message">
+    <div id="result"></div>
+    <button onclick="restartGame()">🔁 Yana o‘ynash</button>
+  </div>
+
+  <button id="playAudioBtn" onclick="playAudioAgain()">🔊 Ovozini eshitish</button>
+
+  <div id="on" class="on">
+    <h1 class="h1">Hayvonni nomiga qarab <br> O‘rmondan toping!</h1>
+    <button id="startBtn" onclick="startGame()">▶️ Boshlash</button>
+  </div>
+
+  <script>
+    let hayvonlar = ["Fil", "Sher", "Ayiq", "Maymun", "Tulki", "Bo‘ri", "Jirafa", "Burgut", "Timsoq", "Quyon"];
+    let rasmManzillar = [
+      "images/hayvon1.png", "images/hayvon2.png", "images/hayvon3.png", "images/hayvon4.png", "images/hayvon5.png",
+      "images/hayvon6.png", "images/hayvon7.png", "images/hayvon8.png", "images/hayvon9.png", "images/hayvon10.png"
+    ];
+    let audioFiles = [
+      "audio/fil.mp3", "audio/sher.mp3", "audio/ayiq.mp3", "audio/maymun.mp3", "audio/tulki.mp3",
+      "audio/bo'ri.mp3", "audio/jirafa.mp3", "audio/burgut.mp3", "audio/timsoq.mp3", "audio/quyon.mp3"
+    ];
+
+    let winAudio = new Audio("audio/win.mp3");
+    let loseAudio = new Audio("audio/gameover.mp3");
+    let startAudio = new Audio("audio/gamestart.mp3");
+    let clickAudio = new Audio("audio/clickhayvon.mp3");
+    let wrongAudio = new Audio("audio/noclickhayvon.mp3");
+
+    let qidirilmoqdaIndex;
+    let qolganHayvonlar = [];
+    let timer;
+    let vaqt = 60;
+    let harakatInterval;
+
+    function startGame() {
+      startAudio.play();
+      document.getElementById("on").style.display = "none";
+      document.getElementById("startBtn").style.display = "none";
+      document.getElementById("timer").style.display = "block";
+      document.getElementById("hayvonNomi").style.display = "block";
+      document.getElementById("playAudioBtn").style.display = "block";
+      document.getElementById("message").style.display = "none";
+      document.getElementById("oyna").style.display = "block";
+
+      randomJoylash();
+      startTimer();
+    }
+
+    function randomJoylash() {
+      qolganHayvonlar = [...Array(hayvonlar.length).keys()];
+      const oyna = document.getElementById("oyna");
+      oyna.innerHTML = "";
+
+      for (let i = 0; i < hayvonlar.length; i++) {
+        const index = i;
+        const img = document.createElement("img");
+        img.src = rasmManzillar[index];
+        img.className = "hayvon";
+        img.style.top = Math.random() * 80 + "vh";
+        img.style.left = Math.random() * 90 + "vw";
+        img.dataset.index = index;
+
+        img.onclick = function () {
+          if (parseInt(img.dataset.index) === qidirilmoqdaIndex) {
+            clickAudio.play();
+            img.remove();
+            const idx = qolganHayvonlar.indexOf(qidirilmoqdaIndex);
+            if (idx !== -1) qolganHayvonlar.splice(idx, 1);
+
+            if (qolganHayvonlar.length === 0) {
+              tugatildi(true);
+            } else {
+              setTimeout(tanlaKeyingiHayvon, 1000);
+            }
+          } else {
+            wrongAudio.play();
+            korsatXato();
+          }
+        };
+
+        oyna.appendChild(img);
+      }
+
+      tanlaKeyingiHayvon();
+    }
+
+    function tanlaKeyingiHayvon() {
+      qidirilmoqdaIndex = qolganHayvonlar[Math.floor(Math.random() * qolganHayvonlar.length)];
+      document.getElementById("hayvonNomi").innerText = hayvonlar[qidirilmoqdaIndex] + "ni top";
+      new Audio(audioFiles[qidirilmoqdaIndex]).play();
+
+      clearInterval(harakatInterval);
+      harakatInterval = setInterval(() => {
+        const hayvonlarRasmlari = document.querySelectorAll('.hayvon');
+        hayvonlarRasmlari.forEach(h => {
+          if (parseInt(h.dataset.index) === qidirilmoqdaIndex) {
+            h.classList.add("highlight");
+            setTimeout(() => h.classList.remove("highlight"), 800);
+          }
+        });
+      }, 5000);
+    }
+
+    function playAudioAgain() {
+      new Audio(audioFiles[qidirilmoqdaIndex]).play();
+    }
+
+    function startTimer() {
+      document.getElementById("timer").innerText = "Vaqt: " + vaqt + " s";
+      timer = setInterval(() => {
+        vaqt--;
+        document.getElementById("timer").innerText = "Vaqt: " + vaqt + " s";
+        if (vaqt <= 0) {
+          tugatildi(false);
+        }
+      }, 1000);
+    }
+
+    function tugatildi(yutdi) {
+      clearInterval(timer);
+      clearInterval(harakatInterval);
+      document.getElementById("oyna").innerHTML = "";
+      document.getElementById("oyna").style.display = "none";
+
+      const resultText = document.getElementById("result");
+      resultText.innerText = yutdi
+        ? "🎉 Tabriklaymiz! Siz yutdingiz!"
+        : "⏰ Vaqt tugadi! Yutqazdingiz!";
+      (yutdi ? winAudio : loseAudio).play();
+
+      document.getElementById("message").style.display = "block";
+      document.getElementById("timer").style.display = "none";
+      document.getElementById("hayvonNomi").style.display = "none";
+      document.getElementById("playAudioBtn").style.display = "none";
+    }
+
+    function korsatXato() {
+      const xato = document.getElementById("xato");
+      xato.style.display = "block";
+      setTimeout(() => xato.style.display = "none", 1000);
+    }
+
+    function restartGame() {
+      document.getElementById("message").style.display = "none";
+      document.getElementById("startBtn").style.display = "block";
+      document.getElementById("on").style.display = "block";
+      document.getElementById("timer").style.display = "none";
+      document.getElementById("hayvonNomi").style.display = "none";
+      document.getElementById("playAudioBtn").style.display = "none";
+      document.getElementById("oyna").innerHTML = "";
+      document.getElementById("oyna").style.display = "none";
+      vaqt = 60;
+    }
+  </script>
+
+</body>
+</html>
